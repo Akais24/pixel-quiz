@@ -1,0 +1,13 @@
+{
+  "name": "pixel-quiz-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "samples": "node sample-images.mjs",
+    "readme-images": "node readme-images.mjs"
+  },
+  "devDependencies": {
+    "gifenc": "^1.0.3",
+    "playwright": "^1.65.2"
+  }
+}
