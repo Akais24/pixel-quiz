@@ -1,0 +1,5 @@
+datasets/index.json
+.server.pid
+.superpowers/
+.worktrees/
+node_modules/
