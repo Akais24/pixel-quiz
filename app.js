@@ -1,4 +1,6 @@
-import { imageUrl, bestKey } from './lib/quiz.mjs';
+import {
+  LEVELS, imageUrl, bestKey, pointsFor, mosaicSize, isCorrect, normalizeAnswer, pickRound,
+} from './lib/quiz.mjs';
 
 const $ = (id) => document.getElementById(id);
 function el(tag, props = {}, ...children) {
@@ -89,12 +91,169 @@ function selectCount(count) {
   if (state.index) renderBestScores();
 }
 
+const LAST_STEP = LEVELS.length - 1;
+const BOARD_MAX_SIDE = 720;
+
+export let round = null;
+
+export function pixelate(img, cols, rows) {
+  let src = img;
+  let w = img.naturalWidth;
+  let h = img.naturalHeight;
+  while (w / 2 >= cols && h / 2 >= rows) {
+    const c = el('canvas', { width: Math.max(cols, Math.floor(w / 2)), height: Math.max(rows, Math.floor(h / 2)) });
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(src, 0, 0, c.width, c.height);
+    src = c;
+    w = c.width;
+    h = c.height;
+  }
+  const out = el('canvas', { width: cols, height: rows });
+  const g = out.getContext('2d');
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(src, 0, 0, cols, rows);
+  return out;
+}
+
+function loadItem(item) {
+  item.promise ??= loadImage(imageUrl(round.topic.dir, item.file));
+  return item.promise;
+}
+
 export function startRound(topic, count) {
   state.topic = topic;
   state.count = count;
+  round = {
+    topic,
+    count,
+    items: pickRound(topic.images, count).map((image) => ({ ...image })),
+    index: 0,
+    step: 0,
+    wrong: [],
+    total: 0,
+    results: [],
+    img: null,
+    revealed: false,
+  };
+  show('play');
+  loadCurrent();
+}
+
+async function loadCurrent() {
+  const r = round;
+  while (r.index < r.items.length) {
+    try {
+      r.img = await loadItem(r.items[r.index]);
+      break;
+    } catch {
+      r.items.splice(r.index, 1);
+    }
+  }
+  if (round !== r) return;
+  if (r.items.length === 0) {
+    goHome('이미지를 불러오지 못했습니다.');
+    return;
+  }
+  if (r.index >= r.items.length) {
+    finishRound();
+    return;
+  }
+  const next = r.items[r.index + 1];
+  if (next) loadItem(next).catch(() => {});
+  beginQuestion();
+}
+
+function beginQuestion() {
+  round.step = 0;
+  round.wrong = [];
+  round.revealed = false;
+  const { naturalWidth: w, naturalHeight: h } = round.img;
+  const scale = BOARD_MAX_SIDE / Math.max(w, h);
+  $('board').width = Math.round(w * scale);
+  $('board').height = Math.round(h * scale);
+  $('guess').value = '';
+  $('ask').hidden = false;
+  $('reveal').hidden = true;
+  renderPlay();
+  $('guess').focus();
+}
+
+function drawBoard(level) {
+  const board = $('board');
+  const ctx = board.getContext('2d');
+  const size = mosaicSize(level, round.img.naturalWidth, round.img.naturalHeight);
+  ctx.imageSmoothingEnabled = size === null;
+  ctx.clearRect(0, 0, board.width, board.height);
+  ctx.drawImage(size ? pixelate(round.img, size.cols, size.rows) : round.img, 0, 0, board.width, board.height);
+  return size;
+}
+
+function renderPlay() {
+  const { step, wrong, revealed } = round;
+  const size = drawBoard(revealed ? 0 : LEVELS[step]);
+  $('play-topic').textContent = `🧩 ${round.topic.name}`;
+  $('play-progress').textContent = `${round.index + 1} / ${round.items.length}`;
+  $('play-score').textContent = `${round.total}점`;
+  $('steps').replaceChildren(...LEVELS.map((_, i) => el('span', { className: revealed || i <= step ? 'on' : '' })));
+  $('play-step').textContent = `${size ? `${size.cols}×${size.rows}` : '원본'} · 오답 ${wrong.length}회`;
+  $('play-worth').textContent = revealed ? '' : `지금 맞히면 +${pointsFor(step)}`;
+  $('wrong').replaceChildren(...wrong.map((w) => el('span', { textContent: w })));
+  $('sharpen').disabled = step === LAST_STEP;
+}
+
+function submitGuess() {
+  if (!round || round.revealed) return;
+  const guess = $('guess').value;
+  if (normalizeAnswer(guess) === '') return;
+  if (isCorrect(guess, round.items[round.index].answers)) {
+    reveal(true);
+    return;
+  }
+  round.wrong.push(guess.trim());
+  $('guess').value = '';
+  const play = $('play');
+  play.classList.remove('shake');
+  void play.offsetWidth;
+  play.classList.add('shake');
+  renderPlay();
+}
+
+function reveal(correct) {
+  const item = round.items[round.index];
+  const points = correct ? pointsFor(round.step) : 0;
+  round.total += points;
+  round.results.push({
+    file: item.file,
+    answers: item.answers,
+    step: correct ? round.step : -1,
+    wrong: round.wrong.length,
+    points,
+    img: round.img,
+  });
+  round.revealed = true;
+  renderPlay();
+  $('verdict').textContent = correct ? `🎉 정답! +${points}점` : '정답은';
+  $('answer').textContent = item.answers[0];
+  $('ask').hidden = true;
+  $('reveal').hidden = false;
+  $('next').focus();
+}
+
+function nextQuestion() {
+  round.index += 1;
+  if (round.index >= round.items.length) finishRound();
+  else loadCurrent();
+}
+
+export function finishRound() {
+  show('result');
 }
 
 export function goHome(message = '') {
+  round = null;
   showStartMessage(message);
   if (state.index) renderBestScores();
   show('start');
@@ -106,6 +265,19 @@ async function init() {
   }
   selectCount(10);
   $('home').addEventListener('click', () => goHome());
+  $('submit').addEventListener('click', submitGuess);
+  $('guess').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+    e.preventDefault();
+    submitGuess();
+  });
+  $('sharpen').addEventListener('click', () => {
+    if (round.step < LAST_STEP) round.step += 1;
+    renderPlay();
+    $('guess').focus();
+  });
+  $('giveup').addEventListener('click', () => reveal(false));
+  $('next').addEventListener('click', nextQuestion);
 
   try {
     const res = await fetch('datasets/index.json', { cache: 'no-cache' });
