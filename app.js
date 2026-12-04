@@ -314,8 +314,7 @@ function beginQuestion() {
   $('board').width = Math.round(w * scale);
   $('board').height = Math.round(h * scale);
   $('guess').value = '';
-  $('ask').hidden = false;
-  $('reveal').hidden = true;
+  showAsk(true);
   renderPlay();
   media.start(() => {
     if (round?.media === media) drawBoard(round.revealed ? 0 : round.topic.levels[round.step]);
@@ -345,6 +344,7 @@ function renderPlay() {
   $('play-worth').textContent = revealed ? '' : `지금 맞히면 +${topic.points[step]}`;
   $('wrong').replaceChildren(...wrong.map((w) => el('span', { textContent: w })));
   $('sharpen').disabled = step === lastStep();
+  disarmGiveUp();
 }
 
 function submitGuess() {
@@ -380,13 +380,39 @@ function reveal(correct) {
   renderPlay();
   $('verdict').textContent = correct ? `🎉 정답! +${points}점` : '정답은';
   $('answer').textContent = item.answers[0];
-  $('ask').hidden = true;
+  showAsk(false);
   $('reveal').hidden = false;
   $('next').focus();
 }
 
+function showAsk(asking) {
+  $('ask').hidden = !asking;
+  $('actions').hidden = !asking;
+  $('reveal').hidden = asking;
+}
+
+const GIVE_UP_ARM_MS = 3000;
+let giveUpTimer = 0;
+
+function disarmGiveUp() {
+  clearTimeout(giveUpTimer);
+  $('giveup').classList.remove('armed');
+  $('giveup').textContent = '포기';
+}
+
+function pressGiveUp() {
+  if ($('giveup').classList.contains('armed')) {
+    reveal(false);
+    return;
+  }
+  $('giveup').classList.add('armed');
+  $('giveup').textContent = '한 번 더';
+  giveUpTimer = setTimeout(disarmGiveUp, GIVE_UP_ARM_MS);
+}
+
 function hideControls() {
   $('ask').hidden = true;
+  $('actions').hidden = true;
   $('reveal').hidden = true;
 }
 
@@ -465,7 +491,7 @@ async function init() {
     renderPlay();
     $('guess').focus();
   });
-  $('giveup').addEventListener('click', () => reveal(false));
+  $('giveup').addEventListener('click', pressGiveUp);
   $('next').addEventListener('click', nextQuestion);
   $('again').addEventListener('click', () => startRound(round.topic, round.count));
   $('pick').addEventListener('click', () => goHome());
