@@ -39,3 +39,64 @@ test('build-index can be imported without a script path (node -e)', () => {
   const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
 });
+
+function makeTopics(spec) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pq-'));
+  for (const [dir, files] of Object.entries(spec)) {
+    fs.mkdirSync(path.join(root, dir));
+    for (const [name, body] of Object.entries(files)) fs.writeFileSync(path.join(root, dir, name), body);
+  }
+  return root;
+}
+
+const byName = (index, name) => index.topics.find((t) => t.name === name);
+
+test('topics without quiz.json get the default levels, points and counts', () => {
+  const { index } = buildIndex(makeTree());
+  const t = index.topics[0];
+  assert.deepEqual(t.levels, [4, 6, 8, 12, 16, 24, 32, 0]);
+  assert.deepEqual(t.points, [100, 80, 65, 50, 35, 20, 10, 5]);
+  assert.deepEqual(t.counts, [10, 20, 30, 50]);
+  assert.equal(t.cover, null);
+});
+
+test('quiz.json sets levels, points, counts and cover; the cover leaves the quiz', () => {
+  const { index, warnings } = buildIndex(makeTopics({
+    탈것: {
+      '버스.jpg': '',
+      '표지.png': '',
+      'quiz.json': '﻿{"levels":[4,8,16,0],"points":[100,60,30,5],"counts":[5,15],"cover":"표지.png"}\n',
+    },
+  }));
+  const t = byName(index, '탈것');
+  assert.deepEqual(t.levels, [4, 8, 16, 0]);
+  assert.deepEqual(t.points, [100, 60, 30, 5]);
+  assert.deepEqual(t.counts, [5, 15]);
+  assert.equal(t.cover, '표지.png');
+  assert.deepEqual(t.images.map((i) => i.file), ['버스.jpg']);
+  assert.deepEqual(warnings, []);
+});
+
+test('invalid quiz.json fields fall back to defaults with warnings', () => {
+  const { index, warnings } = buildIndex(makeTopics({
+    A: { 'a.jpg': '', 'quiz.json': '{"levels":[8,4],"points":[1,2],"counts":[0],"cover":"없음.png"}' },
+    B: { 'b.jpg': '', 'quiz.json': '{oops' },
+    C: { '표지.png': '', 'quiz.json': '{"cover":"표지.png"}' },
+    D: { 'd.jpg': '', 'quiz.json': '{"levels":[4,0]}' },
+    F: { 'f.jpg': '', 'quiz.json': 'null' },
+    E: { 'e.jpg': '', 'notes.txt': '', 'quiz.json': '{"levels":[4,0,8],"points":[9,5,1],"cover":"notes.txt"}' },
+  }));
+  for (const name of ['A', 'B', 'D', 'E', 'F']) {
+    const t = byName(index, name);
+    assert.deepEqual(t.levels, [4, 6, 8, 12, 16, 24, 32, 0], name);
+    assert.deepEqual(t.points, [100, 80, 65, 50, 35, 20, 10, 5], name);
+    assert.deepEqual(t.counts, [10, 20, 30, 50], name);
+    assert.equal(t.cover, null, name);
+  }
+  assert.equal(byName(index, 'C'), undefined);
+  assert.equal(warnings.filter((w) => w.startsWith('A/')).length, 3);
+  assert.equal(warnings.filter((w) => w.startsWith('B/')).length, 1);
+  assert.equal(warnings.filter((w) => w.startsWith('D/')).length, 1);
+  assert.equal(warnings.filter((w) => w.startsWith('E/')).length, 2);
+  assert.equal(warnings.filter((w) => w.startsWith('F/')).length, 1);
+});

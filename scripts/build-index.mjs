@@ -1,9 +1,56 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { parseFileName } from '../lib/quiz.mjs';
+import {
+  parseFileName, mediaKind, LEVELS, POINTS, DEFAULT_COUNTS,
+} from '../lib/quiz.mjs';
 
 const byKo = (a, b) => a.localeCompare(b, 'ko');
+const CONFIG_FILE = 'quiz.json';
+
+const isIntArray = (v, min) => Array.isArray(v) && v.length > 0
+  && v.every((n) => Number.isInteger(n) && n >= min);
+
+function validLevels(levels) {
+  if (!isIntArray(levels, 0)) return false;
+  const cells = levels.at(-1) === 0 ? levels.slice(0, -1) : levels;
+  return cells.length > 0 && cells.every((n, i) => n > 0 && (i === 0 || n > cells[i - 1]));
+}
+
+function readConfig(dirPath, files, warn) {
+  const config = { levels: LEVELS, points: POINTS, counts: DEFAULT_COUNTS, cover: null };
+  if (!files.includes(CONFIG_FILE)) return config;
+  let raw;
+  try {
+    raw = JSON.parse(fs.readFileSync(path.join(dirPath, CONFIG_FILE), 'utf8').replace(/^\uFEFF/, ''));
+  } catch (e) {
+    warn(`JSON을 읽지 못해 기본값을 씁니다 (${e.message})`);
+    return config;
+  }
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+    warn('JSON 객체가 아니어서 기본값을 씁니다');
+    return config;
+  }
+  if (raw.levels !== undefined || raw.points !== undefined) {
+    if (validLevels(raw.levels) && isIntArray(raw.points, 0) && raw.points.length === raw.levels.length) {
+      config.levels = raw.levels;
+      config.points = raw.points;
+    } else {
+      warn('levels와 points는 같은 길이로 함께 적어야 합니다. 기본값을 씁니다');
+    }
+  }
+  if (raw.counts !== undefined) {
+    if (isIntArray(raw.counts, 1)) config.counts = raw.counts;
+    else warn('counts 값이 잘못되어 기본값을 씁니다');
+  }
+  if (raw.cover !== undefined) {
+    const cover = typeof raw.cover === 'string'
+      && files.find((f) => f.normalize('NFC') === raw.cover.normalize('NFC'));
+    if (cover && mediaKind(cover)) config.cover = cover;
+    else warn(`cover 파일(${raw.cover})이 없거나 이미지가 아니어서 무시합니다`);
+  }
+  return config;
+}
 
 export function buildIndex(root) {
   const warnings = [];
@@ -17,7 +64,10 @@ export function buildIndex(root) {
       .filter((f) => f.isFile() && !f.name.startsWith('.'))
       .map((f) => f.name)
       .sort(byKo);
+    const warn = (text) => warnings.push(`${d.name}/${CONFIG_FILE}: ${text}`.normalize('NFC'));
+    const config = readConfig(path.join(root, d.name), files, warn);
     for (const file of files) {
+      if (file === config.cover) continue;
       const answers = parseFileName(file);
       if (answers === null) continue;
       if (answers.length === 0) {
@@ -26,7 +76,7 @@ export function buildIndex(root) {
       }
       images.push({ file, answers });
     }
-    if (images.length > 0) topics.push({ dir: d.name, name: d.name.normalize('NFC'), images });
+    if (images.length > 0) topics.push({ dir: d.name, name: d.name.normalize('NFC'), images, ...config });
   }
 
   topics.sort((a, b) => byKo(a.name, b.name));
