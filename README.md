@@ -4,10 +4,8 @@
 
 **모자이크 퀴즈 게임입니다.** 1×1 픽셀로 뭉개진 이미지에서 시작해 해상도를 한 단계씩 올리며, 무엇인지 맞힙니다. 일찍 맞힐수록 점수가 높습니다.
 
-▶ **플레이: https://akais24.github.io/pixel-quiz/**
-
 - 이미지 폴더 하나가 주제 하나입니다. 파일 이름이 곧 정답이라서, 이미지만 넣으면 새 주제가 생깁니다.
-- 서버 없이 동작하는 정적 사이트라서 GitHub Pages, Netlify, Cloudflare Pages 어디에나 올릴 수 있습니다.
+- 서버 없이 동작하는 정적 사이트라서 Netlify, Cloudflare Pages 같은 정적 호스팅 어디에나 올릴 수 있습니다.
 
 ## 화면
 
@@ -52,7 +50,7 @@ datasets/
 
 정답을 비교할 때 띄어쓰기, 대소문자, 문장부호는 무시합니다. "에펠 탑!"과 "에펠탑"은 같은 답입니다.
 
-이미지를 추가한 뒤 push하면 GitHub Pages에 자동으로 반영됩니다. 목록 파일(`datasets/index.json`)은 배포할 때 자동으로 만들어지므로 직접 고칠 필요가 없습니다.
+목록 파일(`datasets/index.json`)은 배포할 때 빌드 명령이 자동으로 만들므로 직접 고칠 필요가 없습니다. 호스팅을 저장소와 연결해 두면 이미지를 push할 때마다 다시 배포됩니다.
 
 ## 로컬에서 실행하기
 
@@ -75,7 +73,6 @@ make test    # 테스트를 실행합니다
 
 | 호스팅 | 설정 |
 |---|---|
-| GitHub Pages | 저장소 Settings → Pages → Source를 "GitHub Actions"로 둡니다. `main`에 push하면 `.github/workflows/pages.yml`이 배포합니다 |
 | Netlify | Build command에 빌드 명령, Publish directory에 `.`을 입력합니다 |
 | Cloudflare Pages | Build command에 빌드 명령, Build output directory에 `/`를 입력합니다 |
 
