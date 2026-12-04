@@ -138,6 +138,7 @@ export function startRound(topic, count) {
     img: null,
     revealed: false,
   };
+  hideControls();
   show('play');
   loadCurrent();
 }
@@ -242,7 +243,15 @@ function reveal(correct) {
   $('next').focus();
 }
 
+function hideControls() {
+  $('ask').hidden = true;
+  $('reveal').hidden = true;
+}
+
 function nextQuestion() {
+  if (!round?.revealed) return;
+  round.revealed = false;
+  hideControls();
   round.index += 1;
   if (round.index >= round.items.length) finishRound();
   else loadCurrent();
