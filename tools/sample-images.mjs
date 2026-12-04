@@ -1,7 +1,12 @@
 import fs from 'node:fs';
 import { chromium } from 'playwright';
+import gifenc from 'gifenc';
 
+const { GIFEncoder, quantize, applyPalette } = gifenc;
 const OUT = new URL('../datasets/샘플/', import.meta.url);
+const ANIMATED_OUT = new URL('../datasets/움직이는 샘플/', import.meta.url);
+const W = 480;
+const H = 360;
 
 function drawAll() {
   const W = 480, H = 360;
@@ -76,9 +81,117 @@ function drawAll() {
   }));
 }
 
+function animatedScenes() {
+  const W = 480, H = 360;
+  const circle = (g, x, y, r, color) => { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
+  return {
+    pinwheel(g, t) {
+      g.fillStyle = '#bde0fe'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#6c757d'; g.fillRect(234, 180, 12, 180);
+      const colors = ['#ef476f', '#ffd166', '#06d6a0', '#118ab2'];
+      for (let i = 0; i < 4; i++) {
+        const a = t * Math.PI * 2 + (i * Math.PI) / 2;
+        g.fillStyle = colors[i]; g.beginPath(); g.moveTo(240, 180);
+        g.lineTo(240 + Math.cos(a) * 130, 180 + Math.sin(a) * 130);
+        g.lineTo(240 + Math.cos(a + 0.9) * 70, 180 + Math.sin(a + 0.9) * 70);
+        g.closePath(); g.fill();
+      }
+      circle(g, 240, 180, 12, '#343a40');
+    },
+    clock(g, t) {
+      g.fillStyle = '#f1faee'; g.fillRect(0, 0, W, H);
+      circle(g, 240, 180, 140, '#1d3557'); circle(g, 240, 180, 125, '#ffffff');
+      g.fillStyle = '#1d3557';
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        circle(g, 240 + Math.cos(a) * 108, 180 + Math.sin(a) * 108, 6, '#1d3557');
+      }
+      g.lineCap = 'round';
+      const hand = (a, len, width, color) => {
+        g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.moveTo(240, 180);
+        g.lineTo(240 + Math.cos(a - Math.PI / 2) * len, 180 + Math.sin(a - Math.PI / 2) * len); g.stroke();
+      };
+      hand(Math.PI * 0.35, 60, 12, '#1d3557');
+      hand(t * Math.PI * 2, 100, 6, '#e63946');
+      circle(g, 240, 180, 10, '#e63946');
+    },
+    ball(g, t) {
+      g.fillStyle = '#fff3e0'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#8d6e63'; g.fillRect(0, 320, W, 40);
+      const y = 300 - Math.abs(Math.sin(t * Math.PI * 2)) * 220;
+      const squash = y > 285 ? 1.25 : 1;
+      g.fillStyle = 'rgba(0,0,0,.15)'; g.beginPath(); g.ellipse(240, 322, 50, 8, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#e53935'; g.beginPath(); g.ellipse(240, y - (squash > 1 ? -6 : 0), 40 * squash, 40 / squash, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(226, y - 14, 10, 6, -0.5, 0, Math.PI * 2); g.fill();
+    },
+  };
+}
+
+async function gifFrames(page, scene, count) {
+  const frames = [];
+  for (let i = 0; i < count; i++) {
+    frames.push(await page.evaluate(({ src, scene, t }) => {
+      const draw = new Function(`return (${src})()`)()[scene];
+      const c = Object.assign(document.createElement('canvas'), { width: 480, height: 360 });
+      const g = c.getContext('2d');
+      draw(g, t);
+      return Array.from(g.getImageData(0, 0, 480, 360).data);
+    }, { src: animatedScenes.toString(), scene, t: i / count }));
+  }
+  return frames;
+}
+
+function writeGif(file, frames, delay) {
+  const gif = GIFEncoder();
+  for (const data of frames) {
+    const rgba = new Uint8ClampedArray(data);
+    const palette = quantize(rgba, 256);
+    gif.writeFrame(applyPalette(rgba, palette), W, H, { palette, delay });
+  }
+  gif.finish();
+  fs.writeFileSync(new URL(file, ANIMATED_OUT), gif.bytes());
+  console.log(`움직이는 샘플/${file}`);
+}
+
+async function recordWebm(page, scene, seconds) {
+  const base64 = await page.evaluate(async ({ src, scene, seconds }) => {
+    const draw = new Function(`return (${src})()`)()[scene];
+    const c = Object.assign(document.createElement('canvas'), { width: 480, height: 360 });
+    const g = c.getContext('2d');
+    const recorder = new MediaRecorder(c.captureStream(30), { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 1_500_000 });
+    const chunks = [];
+    recorder.ondataavailable = (e) => chunks.push(e.data);
+    const done = new Promise((ok) => { recorder.onstop = ok; });
+    const start = performance.now();
+    draw(g, 0);
+    recorder.start();
+    await new Promise((ok) => {
+      const tick = () => {
+        const t = (performance.now() - start) / 1000;
+        draw(g, (t % 1.2) / 1.2);
+        if (t < seconds) requestAnimationFrame(tick); else ok();
+      };
+      requestAnimationFrame(tick);
+    });
+    recorder.stop();
+    await done;
+    const buf = await new Blob(chunks, { type: 'video/webm' }).arrayBuffer();
+    let bin = '';
+    new Uint8Array(buf).forEach((b) => { bin += String.fromCharCode(b); });
+    return btoa(bin);
+  }, { src: animatedScenes.toString(), scene, seconds });
+  fs.writeFileSync(new URL('공,ball.webm', ANIMATED_OUT), Buffer.from(base64, 'base64'));
+  console.log('움직이는 샘플/공,ball.webm');
+}
+
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const page = await browser.newPage();
 const images = await page.evaluate(drawAll);
+
+fs.mkdirSync(ANIMATED_OUT, { recursive: true });
+writeGif('바람개비,pinwheel.gif', await gifFrames(page, 'pinwheel', 24), 50);
+writeGif('시계,clock.gif', await gifFrames(page, 'clock', 30), 100);
+await recordWebm(page, 'ball', 2.4);
 await browser.close();
 
 fs.mkdirSync(OUT, { recursive: true });

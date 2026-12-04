@@ -5,6 +5,7 @@
 **모자이크 퀴즈 게임입니다.** 1×1 픽셀로 뭉개진 이미지에서 시작해 해상도를 한 단계씩 올리며, 무엇인지 맞힙니다. 일찍 맞힐수록 점수가 높습니다.
 
 - 이미지 폴더 하나가 주제 하나입니다. 파일 이름이 곧 정답이라서, 이미지만 넣으면 새 주제가 생깁니다.
+- GIF, 움직이는 WebP, APNG와 MP4, WebM 동영상은 모자이크 상태에서도 움직입니다.
 - 서버 없이 동작하는 정적 사이트라서 Netlify, Cloudflare Pages 같은 정적 호스팅 어디에나 올릴 수 있습니다.
 
 ## 화면
@@ -46,11 +47,22 @@ datasets/
 | 파일 이름(확장자 제외)이 정답입니다 | `기린.png` → 기린 |
 | 쉼표(`,`)로 다른 정답을 나열합니다. 첫 번째가 화면에 표시되는 대표 정답입니다 | `고양이,냥이,cat.jpg` |
 | `#` 뒤의 글자는 무시합니다. 같은 정답의 이미지를 여러 장 넣을 때 씁니다 | `고양이#2.jpg` |
-| 지원 형식은 jpg, jpeg, png, webp, gif, avif입니다 | 움직이는 GIF는 첫 프레임만 사용합니다 |
+| 이미지는 jpg, jpeg, png, apng, webp, gif, avif를 지원합니다 | 움직이는 이미지도 그대로 넣으면 됩니다 |
+| 동영상은 mp4, webm을 지원합니다 | 소리는 재생하지 않고, 반복 재생합니다 |
 
 정답을 비교할 때 띄어쓰기, 대소문자, 문장부호는 무시합니다. "에펠 탑!"과 "에펠탑"은 같은 답입니다.
 
 목록 파일(`datasets/index.json`)은 배포할 때 빌드 명령이 자동으로 만들므로 직접 고칠 필요가 없습니다. 호스팅을 저장소와 연결해 두면 이미지를 push할 때마다 다시 배포됩니다.
+
+## 움직이는 이미지와 동영상
+
+| 형식 | 움직이는 조건 |
+|---|---|
+| MP4, WebM | 모든 주요 브라우저에서 움직입니다 |
+| GIF, 움직이는 WebP, APNG, 움직이는 AVIF | 브라우저가 `ImageDecoder` API를 지원해야 합니다 (Chrome·Edge 94 이상, Firefox 133 이상 등). 지원하지 않는 브라우저에서는 첫 프레임만 보입니다 |
+
+- `ImageDecoder`는 HTTPS나 `localhost`에서만 동작합니다. 같은 네트워크의 휴대폰에서 `http://<PC IP>:9000`으로 접속하면 움직이는 이미지가 첫 프레임으로만 보입니다.
+- 움직임 자체가 큰 힌트가 됩니다. 움직이는 파일은 `datasets/움직이는 샘플/`처럼 별도 주제로 모아 두는 것을 추천합니다.
 
 ## 로컬에서 실행하기
 
@@ -88,10 +100,10 @@ cd tools
 npm install
 npx playwright install chromium
 npm run readme-images   # docs/images/ 의 GIF와 스크린샷
-npm run samples         # datasets/샘플/ 의 이미지
+npm run samples         # datasets/샘플/, datasets/움직이는 샘플/ 의 파일
 ```
 
 - Playwright가 내려받은 Chromium이 실행되지 않는 환경에서는 `CHROMIUM_PATH`에 다른 Chromium 실행 파일 경로를 지정합니다.
 - 이모지가 네모로 나오면 이모지 글꼴(예: Noto Color Emoji)을 설치하거나 `FONTCONFIG_FILE`로 지정합니다.
 
-샘플 이미지는 Canvas로 직접 그린 도형이므로 자유롭게 사용해도 됩니다.
+샘플 이미지와 동영상은 Canvas로 직접 그린 도형이므로 자유롭게 사용해도 됩니다.

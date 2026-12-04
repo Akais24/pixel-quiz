@@ -1,5 +1,6 @@
 import {
   LEVELS, imageUrl, bestKey, pointsFor, mosaicSize, isCorrect, normalizeAnswer, pickRound,
+  mediaKind, animatedImageType,
 } from './lib/quiz.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -23,6 +24,102 @@ export function loadImage(url) {
     img.onerror = () => reject(new Error(`이미지를 불러오지 못했습니다: ${url}`));
     img.src = url;
   });
+}
+
+function staticMedia(img) {
+  return { el: img, width: img.naturalWidth, height: img.naturalHeight, start() {}, stop() {} };
+}
+
+function loadVideo(url) {
+  return new Promise((resolve, reject) => {
+    const video = el('video', { muted: true, loop: true, playsInline: true, preload: 'auto', src: url });
+    let raf = 0;
+    video.addEventListener('loadeddata', () => resolve({
+      el: video,
+      width: video.videoWidth,
+      height: video.videoHeight,
+      start(onFrame) {
+        video.play().catch(() => {});
+        const tick = () => {
+          onFrame();
+          raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      },
+      stop() {
+        cancelAnimationFrame(raf);
+        video.pause();
+      },
+    }), { once: true });
+    video.addEventListener('error', () => reject(new Error(`동영상을 불러오지 못했습니다: ${url}`)), { once: true });
+  });
+}
+
+function frameDelay(frame) {
+  const ms = (frame.duration ?? 0) / 1000;
+  return ms < 20 ? 100 : ms;
+}
+
+async function loadDecodedImage(url, type) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`이미지를 불러오지 못했습니다: ${url}`);
+  const decoder = new ImageDecoder({ data: await res.arrayBuffer(), type });
+  await Promise.all([decoder.tracks.ready, decoder.completed]);
+  const { frameCount } = decoder.tracks.selectedTrack;
+  let index = 0;
+  let timer = 0;
+  let playing = false;
+  let closed = false;
+  const first = (await decoder.decode({ frameIndex: 0 })).image;
+  const media = {
+    el: first,
+    width: first.displayWidth,
+    height: first.displayHeight,
+    start(onFrame) {
+      if (frameCount < 2) return;
+      playing = true;
+      const advance = async () => {
+        index = (index + 1) % frameCount;
+        let frame;
+        try {
+          frame = (await decoder.decode({ frameIndex: index })).image;
+        } catch {
+          return;
+        }
+        if (!playing) {
+          frame.close();
+          return;
+        }
+        media.el.close();
+        media.el = frame;
+        onFrame();
+        timer = setTimeout(advance, frameDelay(frame));
+      };
+      timer = setTimeout(advance, frameDelay(media.el));
+    },
+    stop() {
+      if (closed) return;
+      closed = true;
+      playing = false;
+      clearTimeout(timer);
+      media.el.close();
+      decoder.close();
+    },
+  };
+  return media;
+}
+
+async function loadStill(url) {
+  return staticMedia(await loadImage(url));
+}
+
+export async function loadMedia(url) {
+  if (mediaKind(url) === 'video') return loadVideo(url);
+  const type = animatedImageType(url);
+  if (type && 'ImageDecoder' in window && await ImageDecoder.isTypeSupported(type)) {
+    return loadDecodedImage(url, type).catch(() => loadStill(url));
+  }
+  return loadStill(url);
 }
 
 export function readBest(topic, count) {
@@ -52,8 +149,11 @@ function showStartMessage(text) {
 
 function drawThumbnail(canvas, topic) {
   const pick = topic.images[Math.floor(Math.random() * topic.images.length)];
-  loadImage(imageUrl(topic.dir, pick.file))
-    .then((img) => canvas.getContext('2d').drawImage(img, 0, 0, 4, 4))
+  loadMedia(imageUrl(topic.dir, pick.file))
+    .then((media) => {
+      canvas.getContext('2d').drawImage(pixelate(media, 4, 4), 0, 0);
+      media.stop();
+    })
     .catch(() => {});
 }
 
@@ -96,10 +196,10 @@ const BOARD_MAX_SIDE = 720;
 
 export let round = null;
 
-export function pixelate(img, cols, rows) {
-  let src = img;
-  let w = img.naturalWidth;
-  let h = img.naturalHeight;
+export function pixelate(media, cols, rows) {
+  let src = media.el;
+  let w = media.width;
+  let h = media.height;
   while (w / 2 >= cols && h / 2 >= rows) {
     const c = el('canvas', { width: Math.max(cols, Math.floor(w / 2)), height: Math.max(rows, Math.floor(h / 2)) });
     const g = c.getContext('2d');
@@ -119,7 +219,7 @@ export function pixelate(img, cols, rows) {
 }
 
 function loadItem(item) {
-  item.promise ??= loadImage(imageUrl(round.topic.dir, item.file));
+  item.promise ??= loadMedia(imageUrl(round.topic.dir, item.file));
   return item.promise;
 }
 
@@ -135,7 +235,7 @@ export function startRound(topic, count) {
     wrong: [],
     total: 0,
     results: [],
-    img: null,
+    media: null,
     revealed: false,
   };
   hideControls();
@@ -147,7 +247,7 @@ async function loadCurrent() {
   const r = round;
   while (r.index < r.items.length) {
     try {
-      r.img = await loadItem(r.items[r.index]);
+      r.media = await loadItem(r.items[r.index]);
       break;
     } catch {
       r.items.splice(r.index, 1);
@@ -171,7 +271,8 @@ function beginQuestion() {
   round.step = 0;
   round.wrong = [];
   round.revealed = false;
-  const { naturalWidth: w, naturalHeight: h } = round.img;
+  const { media } = round;
+  const { width: w, height: h } = media;
   const scale = BOARD_MAX_SIDE / Math.max(w, h);
   $('board').width = Math.round(w * scale);
   $('board').height = Math.round(h * scale);
@@ -179,16 +280,20 @@ function beginQuestion() {
   $('ask').hidden = false;
   $('reveal').hidden = true;
   renderPlay();
+  media.start(() => {
+    if (round?.media === media) drawBoard(round.revealed ? 0 : LEVELS[round.step]);
+  });
   $('guess').focus();
 }
 
 function drawBoard(level) {
   const board = $('board');
   const ctx = board.getContext('2d');
-  const size = mosaicSize(level, round.img.naturalWidth, round.img.naturalHeight);
+  const { media } = round;
+  const size = mosaicSize(level, media.width, media.height);
   ctx.imageSmoothingEnabled = size === null;
   ctx.clearRect(0, 0, board.width, board.height);
-  ctx.drawImage(size ? pixelate(round.img, size.cols, size.rows) : round.img, 0, 0, board.width, board.height);
+  ctx.drawImage(size ? pixelate(media, size.cols, size.rows) : media.el, 0, 0, board.width, board.height);
   return size;
 }
 
@@ -232,7 +337,7 @@ function reveal(correct) {
     step: correct ? round.step : -1,
     wrong: round.wrong.length,
     points,
-    img: round.img,
+    url: imageUrl(round.topic.dir, item.file),
   });
   round.revealed = true;
   renderPlay();
@@ -251,10 +356,17 @@ function hideControls() {
 function nextQuestion() {
   if (!round?.revealed) return;
   round.revealed = false;
+  round.media.stop();
   hideControls();
   round.index += 1;
   if (round.index >= round.items.length) finishRound();
   else loadCurrent();
+}
+
+function resultThumbnail(url) {
+  return mediaKind(url) === 'video'
+    ? el('video', { src: url, muted: true, autoplay: true, loop: true, playsInline: true })
+    : el('img', { src: url, alt: '' });
 }
 
 function stepLabel(step) {
@@ -269,7 +381,7 @@ export function finishRound() {
   $('result-total').textContent = `${total}점`;
   $('result-record').hidden = !isRecord;
   $('result-rows').replaceChildren(...results.map((r) => el('tr', {},
-    el('td', {}, el('img', { src: r.img.src, alt: '' })),
+    el('td', {}, resultThumbnail(r.url)),
     el('td', { className: 'answer' }, r.answers[0]),
     el('td', {}, stepLabel(r.step)),
     el('td', {}, `오답 ${r.wrong}`),
@@ -279,6 +391,7 @@ export function finishRound() {
 }
 
 export function goHome(message = '') {
+  round?.media?.stop();
   round = null;
   showStartMessage(message);
   if (state.index) renderBestScores();

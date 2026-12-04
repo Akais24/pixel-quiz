@@ -75,16 +75,16 @@ await page.locator('#result-rows tr').first().waitFor();
 await shoot('result.png');
 
 const frames = await page.evaluate(async ({ src, width }) => {
-  const { pixelate, loadImage } = await import('./app.js');
+  const { pixelate, loadMedia } = await import('./app.js');
   const { LEVELS, mosaicSize } = await import('./lib/quiz.mjs');
-  const img = await loadImage(src);
-  const height = Math.round((width * img.naturalHeight) / img.naturalWidth);
+  const media = await loadMedia(src);
+  const height = Math.round((width * media.height) / media.width);
   return LEVELS.map((level) => {
     const c = Object.assign(document.createElement('canvas'), { width, height });
     const g = c.getContext('2d');
-    const size = mosaicSize(level, img.naturalWidth, img.naturalHeight);
+    const size = mosaicSize(level, media.width, media.height);
     g.imageSmoothingEnabled = size === null;
-    g.drawImage(size ? pixelate(img, size.cols, size.rows) : img, 0, 0, width, height);
+    g.drawImage(size ? pixelate(media, size.cols, size.rows) : media.el, 0, 0, width, height);
     const label = size ? `${size.cols}×${size.rows}` : '원본';
     g.font = 'bold 20px sans-serif';
     const w = g.measureText(label).width + 20;
