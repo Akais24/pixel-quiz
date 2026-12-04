@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  LEVELS, POINTS, DEFAULT_COUNTS, parseFileName, isCorrect, mosaicSize, pickRound, imageUrl, bestKey,
+  LEVELS, POINTS, DEFAULT_COUNTS, countChoices, parseFileName, isCorrect, mosaicSize, pickRound, imageUrl, bestKey,
   mediaKind, animatedImageType,
 } from '../lib/quiz.mjs';
 
@@ -92,4 +92,15 @@ test('animatedImageType returns a MIME type only for formats that can animate', 
   assert.equal(animatedImageType('a.avif'), 'image/avif');
   assert.equal(animatedImageType('a.jpg'), null);
   assert.equal(animatedImageType('a.mp4'), null);
+});
+
+test('countChoices picks the first usable preset or falls back to custom', () => {
+  assert.deepEqual(countChoices([3, 6], 6), {
+    presets: [{ count: 3, enabled: true }, { count: 6, enabled: true }], initial: 3, custom: 6,
+  });
+  assert.deepEqual(countChoices([10, 20], 6).presets.map((p) => p.enabled), [false, false]);
+  assert.equal(countChoices([10, 20], 6).initial, 'custom');
+  assert.equal(countChoices([10, 20], 6).custom, 6);
+  assert.equal(countChoices([10, 20], 42).custom, 10);
+  assert.equal(countChoices([30, 10], 20).initial, 10);
 });

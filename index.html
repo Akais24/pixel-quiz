@@ -70,20 +70,28 @@
     </section>
   </main>
 
-  <dialog id="setup" aria-labelledby="setup-title">
-    <form method="dialog">
-      <p id="setup-title" class="setup-title"></p>
-      <div id="setup-counts" class="setup-counts"></div>
-      <div class="row">
-        <label for="setup-custom">직접 입력</label>
-        <input id="setup-custom" type="number" min="1" step="1" required inputmode="numeric">
-        <span id="setup-range"></span>
+  <dialog id="setup" aria-labelledby="setup-name">
+    <div class="setup-body">
+      <div class="setup-head">
+        <span id="setup-thumb" class="setup-thumb" aria-hidden="true"></span>
+        <div class="setup-heading">
+          <p id="setup-name" class="setup-name"></p>
+          <p id="setup-total" class="setup-sub"></p>
+        </div>
+        <button id="setup-close" class="setup-close" type="button" aria-label="닫기">✕</button>
       </div>
-      <div class="row">
-        <button id="setup-cancel" type="button">취소</button>
-        <button id="setup-start" class="main">시작</button>
+      <p class="setup-sub">문제 수</p>
+      <div id="setup-counts" class="seg" role="radiogroup" aria-label="문제 수"></div>
+      <div id="setup-custom" hidden>
+        <p id="setup-range" class="setup-sub"></p>
+        <div class="stepper">
+          <button id="setup-minus" type="button" aria-label="하나 줄이기">−</button>
+          <output id="setup-value" aria-live="polite"></output>
+          <button id="setup-plus" type="button" aria-label="하나 늘리기">+</button>
+        </div>
       </div>
-    </form>
+      <button id="setup-start" class="setup-start" type="button" autofocus></button>
+    </div>
   </dialog>
 </body>
 </html>

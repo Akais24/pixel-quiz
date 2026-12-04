@@ -1,5 +1,5 @@
 import {
-  imageUrl, bestKey, mosaicSize, isCorrect, normalizeAnswer, pickRound,
+  countChoices, imageUrl, bestKey, mosaicSize, isCorrect, normalizeAnswer, pickRound,
   mediaKind, animatedImageType,
 } from './lib/quiz.mjs';
 
@@ -178,26 +178,53 @@ function renderTopics() {
   }));
 }
 
-let setupTopic = null;
+const setup = { topic: null, choice: 'custom', custom: 1 };
+
+function selectedCount() {
+  return setup.choice === 'custom' ? setup.custom : setup.choice;
+}
+
+function renderSetup() {
+  for (const b of $('setup-counts').children) {
+    b.setAttribute('aria-checked', String(b.dataset.choice === String(setup.choice)));
+  }
+  $('setup-custom').hidden = setup.choice !== 'custom';
+  $('setup-value').textContent = String(setup.custom);
+  $('setup-minus').disabled = setup.custom <= 1;
+  $('setup-plus').disabled = setup.custom >= setup.topic.images.length;
+  $('setup-start').textContent = `${selectedCount()}문제 시작`;
+}
+
+function choiceButton(choice, label, note) {
+  const button = el('button', { type: 'button' }, label, el('small', { textContent: note }));
+  button.setAttribute('role', 'radio');
+  button.dataset.choice = String(choice);
+  button.addEventListener('click', () => {
+    setup.choice = choice;
+    renderSetup();
+  });
+  return button;
+}
 
 function openSetup(topic) {
   const total = topic.images.length;
-  const dialog = $('setup');
-  setupTopic = topic;
-  $('setup-title').textContent = `${topic.name} · 이미지 ${total}장`;
-  $('setup-counts').replaceChildren(...topic.counts.map((count) => {
-    const best = readBest(topic.name, count);
-    const button = el('button', { type: 'button', disabled: count > total },
-      `${count}문제`, el('small', { textContent: best === null ? '' : `최고 ${best}` }));
-    button.addEventListener('click', () => {
-      dialog.close();
-      startRound(topic, count);
-    });
-    return button;
-  }));
-  Object.assign($('setup-custom'), { max: total, value: Math.min(10, total) });
-  $('setup-range').textContent = `(1~${total})`;
-  dialog.showModal();
+  const { presets, initial, custom } = countChoices(topic.counts, total);
+  Object.assign(setup, { topic, choice: initial, custom });
+  $('setup-thumb').replaceChildren(topicThumbnail(topic));
+  $('setup-name').textContent = topic.name;
+  $('setup-total').textContent = `이미지 ${total}장`;
+  $('setup-range').textContent = `직접 입력 (1~${total})`;
+  $('setup-counts').replaceChildren(
+    ...presets.map(({ count, enabled }) => {
+      const best = readBest(topic.name, count);
+      const button = choiceButton(count, String(count), best === null ? '' : `최고 ${best}`);
+      button.disabled = !enabled;
+      return button;
+    }),
+    choiceButton('custom', '직접', ''),
+  );
+  renderSetup();
+  $('setup').showModal();
 }
 
 const BOARD_MAX_SIDE = 720;
@@ -409,10 +436,23 @@ export function goHome(message = '') {
 }
 
 async function init() {
-  $('setup').querySelector('form').addEventListener('submit', () => {
-    startRound(setupTopic, Number($('setup-custom').value));
+  const dialog = $('setup');
+  $('setup-minus').addEventListener('click', () => {
+    setup.custom -= 1;
+    renderSetup();
   });
-  $('setup-cancel').addEventListener('click', () => $('setup').close());
+  $('setup-plus').addEventListener('click', () => {
+    setup.custom += 1;
+    renderSetup();
+  });
+  $('setup-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+  $('setup-start').addEventListener('click', () => {
+    dialog.close();
+    startRound(setup.topic, selectedCount());
+  });
   $('home').addEventListener('click', () => goHome());
   $('submit').addEventListener('click', submitGuess);
   $('guess').addEventListener('keydown', (e) => {
