@@ -67,6 +67,7 @@ for (const [i, move] of plan.entries()) {
   }
   if (move === 'give-up') {
     await page.click('#giveup');
+    await page.click('#giveup');
     continue;
   }
   for (let s = 0; s < move; s++) await page.click('#sharpen');

@@ -273,24 +273,27 @@ function focusGuess() {
 function alignPlayAboveKeyboard() {
   $('play').scrollIntoView({ block: 'start' });
   const viewport = window.visualViewport;
-  if (!viewport) return;
-  const hiddenBy = $('guess').getBoundingClientRect().bottom - (viewport.offsetTop + viewport.height);
-  if (hiddenBy > 0) window.scrollBy(0, hiddenBy + 8);
+  if (viewport && $('guess').getBoundingClientRect().bottom > viewport.offsetTop + viewport.height) {
+    $('guess').scrollIntoView({ block: 'end' });
+  }
 }
 
-function keepPlayInView() {
+let keyboardTimer = 0;
+
+function alignAfterKeyboardSettles(delay = KEYBOARD_RESIZE_QUIET_MS) {
+  clearTimeout(keyboardTimer);
+  keyboardTimer = setTimeout(alignPlayAboveKeyboard, delay);
+}
+
+function followKeyboard() {
   if (!isTouch()) return;
-  const viewport = window.visualViewport;
-  const settle = () => {
-    viewport?.removeEventListener('resize', onResize);
-    alignPlayAboveKeyboard();
-  };
-  let timer = setTimeout(settle, KEYBOARD_SETTLE_MS);
-  const onResize = () => {
-    clearTimeout(timer);
-    timer = setTimeout(settle, KEYBOARD_RESIZE_QUIET_MS);
-  };
-  viewport?.addEventListener('resize', onResize);
+  alignAfterKeyboardSettles(KEYBOARD_SETTLE_MS);
+  window.visualViewport?.addEventListener('resize', alignAfterKeyboardSettles);
+}
+
+function stopFollowingKeyboard() {
+  clearTimeout(keyboardTimer);
+  window.visualViewport?.removeEventListener('resize', alignAfterKeyboardSettles);
 }
 
 function lastStep() {
@@ -521,7 +524,8 @@ async function init() {
   });
   $('home').addEventListener('click', () => goHome());
   $('submit').addEventListener('click', submitGuess);
-  $('guess').addEventListener('focus', keepPlayInView);
+  $('guess').addEventListener('focus', followKeyboard);
+  $('guess').addEventListener('blur', stopFollowingKeyboard);
   $('guess').addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
     e.preventDefault();
