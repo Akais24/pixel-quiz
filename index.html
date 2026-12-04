@@ -29,10 +29,13 @@
       </div>
       <div class="stage"><canvas id="board" width="1" height="1"></canvas></div>
 
-      <div id="ask" class="ask">
-        <label for="guess" class="visually-hidden">정답</label>
-        <input id="guess" class="span-left" placeholder="정답 입력 후 Enter" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
-        <button id="submit" class="main" type="button">제출</button>
+      <div class="slot">
+        <div id="ask" class="ask">
+          <label for="guess" class="visually-hidden">정답</label>
+          <input id="guess" class="span-left" placeholder="정답 입력 후 Enter" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+          <button id="submit" class="main" type="button">제출</button>
+        </div>
+        <p id="outcome" class="verdict" aria-live="polite" hidden><span id="verdict"></span><strong id="answer"></strong></p>
       </div>
       <div id="wrong" class="wrong" aria-label="틀린 답"></div>
       <div id="steps" class="steps" aria-hidden="true"></div>
@@ -40,14 +43,12 @@
         <span id="play-step" aria-live="polite"></span>
         <span id="play-worth"></span>
       </div>
-      <div id="actions" class="ask">
-        <button id="giveup" class="giveup" type="button">포기</button>
-        <button id="sharpen" class="span-right" type="button">더 선명하게</button>
-      </div>
-
-      <div id="reveal" hidden>
-        <p class="verdict" aria-live="polite"><span id="verdict"></span><strong id="answer"></strong></p>
-        <div class="row"><button id="next" class="main" type="button">다음 ▶</button></div>
+      <div class="slot">
+        <div id="actions" class="ask">
+          <button id="giveup" class="giveup" type="button">포기</button>
+          <button id="sharpen" class="span-right" type="button">더 선명하게</button>
+        </div>
+        <div id="reveal" class="row" hidden><button id="next" class="main" type="button">다음 ▶</button></div>
       </div>
     </section>
 

@@ -428,13 +428,13 @@ function reveal(correct) {
   $('verdict').textContent = correct ? `🎉 정답! +${points}점` : '정답은';
   $('answer').textContent = item.answers[0];
   showAsk(false);
-  $('reveal').hidden = false;
   $('next').focus();
 }
 
 function showAsk(asking) {
   $('ask').hidden = !asking;
   $('actions').hidden = !asking;
+  $('outcome').hidden = asking;
   $('reveal').hidden = asking;
 }
 
@@ -460,6 +460,7 @@ function pressGiveUp() {
 function hideControls() {
   $('ask').hidden = true;
   $('actions').hidden = true;
+  $('outcome').hidden = true;
   $('reveal').hidden = true;
 }
 
