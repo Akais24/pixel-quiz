@@ -59,7 +59,21 @@
       </div>
     </section>
 
-    <section id="result" hidden></section>
+    <section id="result" hidden>
+      <p id="result-title" class="result-title"></p>
+      <p id="result-total" class="result-total"></p>
+      <p id="result-record" class="result-record" hidden>🏆 최고 기록 갱신!</p>
+      <table class="review">
+        <thead class="visually-hidden">
+          <tr><th>이미지</th><th>정답</th><th>맞힌 단계</th><th>오답</th><th>점수</th></tr>
+        </thead>
+        <tbody id="result-rows"></tbody>
+      </table>
+      <div class="row">
+        <button id="again" class="main" type="button">다시 하기</button>
+        <button id="pick" type="button">주제 고르기</button>
+      </div>
+    </section>
   </main>
 </body>
 </html>

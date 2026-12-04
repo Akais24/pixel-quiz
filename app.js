@@ -248,8 +248,25 @@ function nextQuestion() {
   else loadCurrent();
 }
 
+function stepLabel(step) {
+  if (step < 0) return '포기';
+  return LEVELS[step] ? `${LEVELS[step]}px에서` : '원본에서';
+}
+
 export function finishRound() {
+  const { topic, count, results, total } = round;
+  const isRecord = writeBest(topic.name, count, total);
+  $('result-title').textContent = `${topic.name} · ${results.length}문제`;
+  $('result-total').textContent = `${total}점`;
+  $('result-record').hidden = !isRecord;
+  $('result-rows').replaceChildren(...results.map((r) => el('tr', {},
+    el('td', {}, el('img', { src: r.img.src, alt: '' })),
+    el('td', { className: 'answer' }, r.answers[0]),
+    el('td', {}, stepLabel(r.step)),
+    el('td', {}, `오답 ${r.wrong}`),
+    el('td', { className: 'points' }, `+${r.points}`))));
   show('result');
+  $('again').focus();
 }
 
 export function goHome(message = '') {
@@ -278,6 +295,8 @@ async function init() {
   });
   $('giveup').addEventListener('click', () => reveal(false));
   $('next').addEventListener('click', nextQuestion);
+  $('again').addEventListener('click', () => startRound(round.topic, round.count));
+  $('pick').addEventListener('click', () => goHome());
 
   try {
     const res = await fetch('datasets/index.json', { cache: 'no-cache' });
