@@ -48,8 +48,9 @@ await page.locator('.topic').first().waitFor();
 await page.waitForTimeout(500);
 await shoot('start.png');
 
-await page.click('.count [data-count="5"]');
 await page.click('.topic');
+await page.fill('#setup-custom', '5');
+await page.click('#setup-start');
 await page.locator('#guess').waitFor();
 await page.click('#sharpen');
 await page.click('#sharpen');

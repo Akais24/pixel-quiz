@@ -1,5 +1,5 @@
 import {
-  LEVELS, POINTS, imageUrl, bestKey, mosaicSize, isCorrect, normalizeAnswer, pickRound,
+  imageUrl, bestKey, mosaicSize, isCorrect, normalizeAnswer, pickRound,
   mediaKind, animatedImageType,
 } from './lib/quiz.mjs';
 
@@ -10,7 +10,7 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-export const state = { index: null, topic: null, count: 10 };
+export const state = { index: null };
 
 export function show(screenId) {
   for (const id of ['start', 'play', 'result']) $(id).hidden = id !== screenId;
@@ -157,41 +157,49 @@ function drawThumbnail(canvas, topic) {
     .catch(() => {});
 }
 
+function topicThumbnail(topic) {
+  if (topic.cover) return mediaThumbnail(imageUrl(topic.dir, topic.cover));
+  const canvas = el('canvas', { width: 4, height: 4 });
+  drawThumbnail(canvas, topic);
+  return canvas;
+}
+
 function renderTopics() {
-  const grid = $('topics');
-  grid.replaceChildren(...state.index.topics.map((topic) => {
-    const canvas = el('canvas', { width: 4, height: 4 });
-    canvas.setAttribute('aria-hidden', 'true');
-    drawThumbnail(canvas, topic);
-    const best = readBest(topic.name, state.count);
+  $('topics').replaceChildren(...state.index.topics.map((topic) => {
+    const thumbnail = topicThumbnail(topic);
+    thumbnail.setAttribute('aria-hidden', 'true');
     const card = el('button', { type: 'button', className: 'topic' },
-      canvas,
+      thumbnail,
       el('span', { className: 'info' },
         el('span', { className: 'name', textContent: topic.name }),
-        el('span', { className: 'meta', textContent: `${topic.images.length}문제` }),
-        el('span', { className: 'best', textContent: best === null ? '' : `최고 ${best}` })));
-    card.addEventListener('click', () => startRound(topic, state.count));
+        el('span', { className: 'meta', textContent: `이미지 ${topic.images.length}장` })));
+    card.addEventListener('click', () => openSetup(topic));
     return card;
   }));
 }
 
-function renderBestScores() {
-  const cards = $('topics').querySelectorAll('.topic');
-  state.index.topics.forEach((topic, i) => {
-    const best = readBest(topic.name, state.count);
-    cards[i].querySelector('.best').textContent = best === null ? '' : `최고 ${best}`;
-  });
+let setupTopic = null;
+
+function openSetup(topic) {
+  const total = topic.images.length;
+  const dialog = $('setup');
+  setupTopic = topic;
+  $('setup-title').textContent = `${topic.name} · 이미지 ${total}장`;
+  $('setup-counts').replaceChildren(...topic.counts.map((count) => {
+    const best = readBest(topic.name, count);
+    const button = el('button', { type: 'button', disabled: count > total },
+      `${count}문제`, el('small', { textContent: best === null ? '' : `최고 ${best}` }));
+    button.addEventListener('click', () => {
+      dialog.close();
+      startRound(topic, count);
+    });
+    return button;
+  }));
+  Object.assign($('setup-custom'), { max: total, value: Math.min(10, total) });
+  $('setup-range').textContent = `(1~${total})`;
+  dialog.showModal();
 }
 
-function selectCount(count) {
-  state.count = count;
-  for (const b of document.querySelectorAll('.count button')) {
-    b.setAttribute('aria-checked', String(b.dataset.count === String(count)));
-  }
-  if (state.index) renderBestScores();
-}
-
-const LAST_STEP = LEVELS.length - 1;
 const BOARD_MAX_SIDE = 720;
 
 export let round = null;
@@ -218,14 +226,16 @@ export function pixelate(media, cols, rows) {
   return out;
 }
 
+function lastStep() {
+  return round.topic.levels.length - 1;
+}
+
 function loadItem(item) {
   item.promise ??= loadMedia(imageUrl(round.topic.dir, item.file));
   return item.promise;
 }
 
 export function startRound(topic, count) {
-  state.topic = topic;
-  state.count = count;
   round = {
     topic,
     count,
@@ -281,7 +291,7 @@ function beginQuestion() {
   $('reveal').hidden = true;
   renderPlay();
   media.start(() => {
-    if (round?.media === media) drawBoard(round.revealed ? 0 : LEVELS[round.step]);
+    if (round?.media === media) drawBoard(round.revealed ? 0 : round.topic.levels[round.step]);
   });
   $('guess').focus();
 }
@@ -298,16 +308,16 @@ function drawBoard(level) {
 }
 
 function renderPlay() {
-  const { step, wrong, revealed } = round;
-  const size = drawBoard(revealed ? 0 : LEVELS[step]);
+  const { step, wrong, revealed, topic } = round;
+  const size = drawBoard(revealed ? 0 : topic.levels[step]);
   $('play-topic').textContent = `🧩 ${round.topic.name}`;
   $('play-progress').textContent = `${round.index + 1} / ${round.items.length}`;
   $('play-score').textContent = `${round.total}점`;
-  $('steps').replaceChildren(...LEVELS.map((_, i) => el('span', { className: revealed || i <= step ? 'on' : '' })));
+  $('steps').replaceChildren(...topic.levels.map((_, i) => el('span', { className: revealed || i <= step ? 'on' : '' })));
   $('play-step').textContent = `${size ? `${size.cols}×${size.rows}` : '원본'} · 오답 ${wrong.length}회`;
-  $('play-worth').textContent = revealed ? '' : `지금 맞히면 +${POINTS[step]}`;
+  $('play-worth').textContent = revealed ? '' : `지금 맞히면 +${topic.points[step]}`;
   $('wrong').replaceChildren(...wrong.map((w) => el('span', { textContent: w })));
-  $('sharpen').disabled = step === LAST_STEP;
+  $('sharpen').disabled = step === lastStep();
 }
 
 function submitGuess() {
@@ -329,7 +339,7 @@ function submitGuess() {
 
 function reveal(correct) {
   const item = round.items[round.index];
-  const points = correct ? POINTS[round.step] : 0;
+  const points = correct ? round.topic.points[round.step] : 0;
   round.total += points;
   round.results.push({
     file: item.file,
@@ -363,7 +373,7 @@ function nextQuestion() {
   else loadCurrent();
 }
 
-function resultThumbnail(url) {
+function mediaThumbnail(url) {
   return mediaKind(url) === 'video'
     ? el('video', { src: url, muted: true, autoplay: true, loop: true, playsInline: true })
     : el('img', { src: url, alt: '' });
@@ -371,7 +381,8 @@ function resultThumbnail(url) {
 
 function stepLabel(step) {
   if (step < 0) return '포기';
-  return LEVELS[step] ? `${LEVELS[step]}px에서` : '원본에서';
+  const level = round.topic.levels[step];
+  return level ? `${level}px에서` : '원본에서';
 }
 
 export function finishRound() {
@@ -381,7 +392,7 @@ export function finishRound() {
   $('result-total').textContent = `${total}점`;
   $('result-record').hidden = !isRecord;
   $('result-rows').replaceChildren(...results.map((r) => el('tr', {},
-    el('td', {}, resultThumbnail(r.url)),
+    el('td', {}, mediaThumbnail(r.url)),
     el('td', { className: 'answer' }, r.answers[0]),
     el('td', {}, stepLabel(r.step)),
     el('td', {}, `오답 ${r.wrong}`),
@@ -394,15 +405,14 @@ export function goHome(message = '') {
   round?.media?.stop();
   round = null;
   showStartMessage(message);
-  if (state.index) renderBestScores();
   show('start');
 }
 
 async function init() {
-  for (const b of document.querySelectorAll('.count button')) {
-    b.addEventListener('click', () => selectCount(b.dataset.count === 'all' ? 'all' : Number(b.dataset.count)));
-  }
-  selectCount(10);
+  $('setup').querySelector('form').addEventListener('submit', (e) => {
+    startRound(setupTopic, Number($('setup-custom').value));
+  });
+  $('setup-cancel').addEventListener('click', () => $('setup').close());
   $('home').addEventListener('click', () => goHome());
   $('submit').addEventListener('click', submitGuess);
   $('guess').addEventListener('keydown', (e) => {
@@ -411,7 +421,7 @@ async function init() {
     submitGuess();
   });
   $('sharpen').addEventListener('click', () => {
-    if (round.step < LAST_STEP) round.step += 1;
+    if (round.step < lastStep()) round.step += 1;
     renderPlay();
     $('guess').focus();
   });

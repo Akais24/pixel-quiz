@@ -19,12 +19,6 @@
       <h1>주제를 고르세요</h1>
       <p id="start-message" class="message" role="alert" hidden></p>
       <div id="topics" class="grid"></div>
-      <div class="count" role="radiogroup" aria-label="문제 수">
-        <span>문제 수</span>
-        <button type="button" role="radio" data-count="5">5</button>
-        <button type="button" role="radio" data-count="10">10</button>
-        <button type="button" role="radio" data-count="all">전체</button>
-      </div>
     </section>
 
     <section id="play" hidden>
@@ -75,5 +69,21 @@
       </div>
     </section>
   </main>
+
+  <dialog id="setup" aria-labelledby="setup-title">
+    <form method="dialog">
+      <p id="setup-title" class="setup-title"></p>
+      <div id="setup-counts" class="setup-counts"></div>
+      <div class="row">
+        <label for="setup-custom">직접 입력</label>
+        <input id="setup-custom" type="number" min="1" step="1" required inputmode="numeric">
+        <span id="setup-range"></span>
+      </div>
+      <div class="row">
+        <button id="setup-cancel" type="button">취소</button>
+        <button id="setup-start" class="main">시작</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>
