@@ -1,5 +1,5 @@
 import {
-  countChoices, imageUrl, bestKey, mosaicSize, isCorrect, normalizeAnswer, pickRound,
+  countChoices, parseCount, imageUrl, bestKey, mosaicSize, isCorrect, normalizeAnswer, pickRound,
   mediaKind, animatedImageType,
 } from './lib/quiz.mjs';
 
@@ -187,10 +187,11 @@ function renderTopics() {
   }));
 }
 
-const setup = { topic: null, choice: 'custom', custom: 1 };
+const setup = { topic: null, choice: 'custom' };
 
 function selectedCount() {
-  return setup.choice === 'custom' ? setup.custom : setup.choice;
+  if (setup.choice !== 'custom') return setup.choice;
+  return parseCount($('setup-value').value, setup.topic.images.length);
 }
 
 function renderSetup() {
@@ -198,10 +199,11 @@ function renderSetup() {
     b.setAttribute('aria-checked', String(b.dataset.choice === String(setup.choice)));
   }
   $('setup-custom').hidden = setup.choice !== 'custom';
-  $('setup-value').textContent = String(setup.custom);
-  $('setup-minus').disabled = setup.custom <= 1;
-  $('setup-plus').disabled = setup.custom >= setup.topic.images.length;
-  $('setup-start').textContent = `${selectedCount()}문제 시작`;
+  const count = selectedCount();
+  $('setup-start').disabled = count === null;
+  $('setup-start').textContent = count === null
+    ? `1~${setup.topic.images.length} 사이로 입력하세요`
+    : `${count}문제 시작`;
 }
 
 function choiceButton(choice, label, note) {
@@ -211,6 +213,7 @@ function choiceButton(choice, label, note) {
   button.addEventListener('click', () => {
     setup.choice = choice;
     renderSetup();
+    if (choice === 'custom') $('setup-value').select();
   });
   return button;
 }
@@ -218,7 +221,8 @@ function choiceButton(choice, label, note) {
 function openSetup(topic) {
   const total = topic.images.length;
   const { presets, initial, custom } = countChoices(topic.counts, total);
-  Object.assign(setup, { topic, choice: initial, custom });
+  Object.assign(setup, { topic, choice: initial });
+  Object.assign($('setup-value'), { max: total, value: custom });
   $('setup-thumb').replaceChildren(topicThumbnail(topic, { keepAspect: true }));
   $('setup-name').textContent = topic.name;
   $('setup-total').textContent = `이미지 ${total}장`;
@@ -506,19 +510,18 @@ export function goHome(message = '') {
 
 async function init() {
   const dialog = $('setup');
-  $('setup-minus').addEventListener('click', () => {
-    setup.custom -= 1;
-    renderSetup();
-  });
-  $('setup-plus').addEventListener('click', () => {
-    setup.custom += 1;
-    renderSetup();
+  $('setup-value').addEventListener('input', renderSetup);
+  $('setup-value').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault();
+    $('setup-start').click();
   });
   $('setup-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (e) => {
     if (e.target === dialog) dialog.close();
   });
   $('setup-start').addEventListener('click', () => {
+    if (selectedCount() === null) return;
     dialog.close();
     startRound(setup.topic, selectedCount());
   });

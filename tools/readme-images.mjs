@@ -50,7 +50,7 @@ await shoot('start.png');
 
 await page.click('.topic');
 await page.click('#setup-counts [data-choice="custom"]');
-await page.click('#setup-minus');
+await page.fill('#setup-value', '5');
 await page.click('#setup-start');
 await page.locator('#guess').waitFor();
 await page.click('#sharpen');

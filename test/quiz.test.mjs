@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  LEVELS, POINTS, DEFAULT_COUNTS, countChoices, parseFileName, isCorrect, mosaicSize, pickRound, imageUrl, bestKey,
+  LEVELS, POINTS, DEFAULT_COUNTS, countChoices, parseCount, parseFileName, isCorrect, mosaicSize, pickRound, imageUrl, bestKey,
   mediaKind, animatedImageType,
 } from '../lib/quiz.mjs';
 
@@ -103,4 +103,11 @@ test('countChoices picks the first usable preset or falls back to custom', () =>
   assert.equal(countChoices([10, 20], 6).custom, 6);
   assert.equal(countChoices([10, 20], 42).custom, 10);
   assert.equal(countChoices([30, 10], 20).initial, 10);
+});
+
+test('parseCount accepts whole numbers from 1 to the image count', () => {
+  assert.equal(parseCount('5', 6), 5);
+  assert.equal(parseCount(' 6 ', 6), 6);
+  assert.equal(parseCount('1', 6), 1);
+  for (const bad of ['', '0', '7', '2.5', '-1', 'abc', '1e1']) assert.equal(parseCount(bad, 6), null, bad);
 });

@@ -81,12 +81,8 @@
       <p class="setup-sub">문제 수</p>
       <div id="setup-counts" class="seg" role="radiogroup" aria-label="문제 수"></div>
       <div id="setup-custom" hidden>
-        <p id="setup-range" class="setup-sub"></p>
-        <div class="stepper">
-          <button id="setup-minus" type="button" aria-label="하나 줄이기">−</button>
-          <output id="setup-value" aria-live="polite"></output>
-          <button id="setup-plus" type="button" aria-label="하나 늘리기">+</button>
-        </div>
+        <label id="setup-range" for="setup-value" class="setup-sub"></label>
+        <input id="setup-value" class="setup-input" type="number" inputmode="numeric" min="1" step="1" enterkeyhint="go" autocomplete="off">
       </div>
       <button id="setup-start" class="setup-start" type="button" autofocus></button>
     </div>

@@ -78,9 +78,8 @@ h1 { font-size: 18px; font-weight: 600; color: var(--muted); margin: 4px 0 16px;
 .seg button small:empty { display: none; }
 #setup-custom { display: grid; gap: 4px; }
 #setup-custom[hidden] { display: none; }
-.stepper { display: flex; align-items: center; justify-content: space-between; padding: 4px; border-radius: 12px; background: var(--chip); }
-.stepper button { width: 48px; height: 40px; border: 0; border-radius: 9px; background: var(--panel); font-size: 20px; }
-.stepper output { font-size: 20px; font-weight: 800; }
+.setup-input { padding: 11px 12px; font: inherit; font-size: 18px; font-weight: 700; text-align: center; color: var(--text); background: var(--chip); border: 1px solid transparent; border-radius: 12px; }
+.setup-input:focus { border-color: var(--accent); outline: none; }
 .setup-start { margin-top: 6px; padding: 13px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 700; }
 @media (max-width: 599px) {
   #setup { width: 100%; max-width: none; margin: auto 0 0; border-radius: 18px 18px 0 0; }
