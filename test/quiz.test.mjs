@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   LEVELS, parseFileName, isCorrect, mosaicSize, pointsFor, pickRound, imageUrl, bestKey,
+  mediaKind, animatedImageType,
 } from '../lib/quiz.mjs';
 
 test('parseFileName splits aliases, drops # suffix, trims, and rejects unsupported extensions', () => {
@@ -59,4 +60,29 @@ test('imageUrl encodes each path segment', () => {
 test('bestKey uses topic and count', () => {
   assert.equal(bestKey('동물', 10), 'pixel-quiz:best:동물:10');
   assert.equal(bestKey('동물', 'all'), 'pixel-quiz:best:동물:all');
+});
+
+test('parseFileName accepts video and APNG files', () => {
+  assert.deepEqual(parseFileName('공,ball.mp4'), ['공', 'ball']);
+  assert.deepEqual(parseFileName('파도.WEBM'), ['파도']);
+  assert.deepEqual(parseFileName('불꽃.apng'), ['불꽃']);
+  assert.equal(parseFileName('영상.mov'), null);
+});
+
+test('mediaKind tells videos from images, also for encoded URLs', () => {
+  assert.equal(mediaKind('공,ball.mp4'), 'video');
+  assert.equal(mediaKind('datasets/%EA%B3%B5/%EA%B3%B5.WebM'), 'video');
+  assert.equal(mediaKind('고양이.gif'), 'image');
+  assert.equal(mediaKind('고양이.jpg'), 'image');
+  assert.equal(mediaKind('notes.txt'), null);
+});
+
+test('animatedImageType returns a MIME type only for formats that can animate', () => {
+  assert.equal(animatedImageType('a.gif'), 'image/gif');
+  assert.equal(animatedImageType('a.WEBP'), 'image/webp');
+  assert.equal(animatedImageType('a.png'), 'image/png');
+  assert.equal(animatedImageType('a.apng'), 'image/apng');
+  assert.equal(animatedImageType('a.avif'), 'image/avif');
+  assert.equal(animatedImageType('a.jpg'), null);
+  assert.equal(animatedImageType('a.mp4'), null);
 });
