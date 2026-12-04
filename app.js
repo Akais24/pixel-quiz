@@ -1,5 +1,5 @@
 import {
-  LEVELS, imageUrl, bestKey, pointsFor, mosaicSize, isCorrect, normalizeAnswer, pickRound,
+  LEVELS, POINTS, imageUrl, bestKey, mosaicSize, isCorrect, normalizeAnswer, pickRound,
   mediaKind, animatedImageType,
 } from './lib/quiz.mjs';
 
@@ -305,7 +305,7 @@ function renderPlay() {
   $('play-score').textContent = `${round.total}점`;
   $('steps').replaceChildren(...LEVELS.map((_, i) => el('span', { className: revealed || i <= step ? 'on' : '' })));
   $('play-step').textContent = `${size ? `${size.cols}×${size.rows}` : '원본'} · 오답 ${wrong.length}회`;
-  $('play-worth').textContent = revealed ? '' : `지금 맞히면 +${pointsFor(step)}`;
+  $('play-worth').textContent = revealed ? '' : `지금 맞히면 +${POINTS[step]}`;
   $('wrong').replaceChildren(...wrong.map((w) => el('span', { textContent: w })));
   $('sharpen').disabled = step === LAST_STEP;
 }
@@ -329,7 +329,7 @@ function submitGuess() {
 
 function reveal(correct) {
   const item = round.items[round.index];
-  const points = correct ? pointsFor(round.step) : 0;
+  const points = correct ? POINTS[round.step] : 0;
   round.total += points;
   round.results.push({
     file: item.file,

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  LEVELS, parseFileName, isCorrect, mosaicSize, pointsFor, pickRound, imageUrl, bestKey,
+  LEVELS, POINTS, DEFAULT_COUNTS, parseFileName, isCorrect, mosaicSize, pickRound, imageUrl, bestKey,
   mediaKind, animatedImageType,
 } from '../lib/quiz.mjs';
 
@@ -41,16 +41,20 @@ test('levels start at 4 cells and end at the original', () => {
   assert.deepEqual(LEVELS, [4, 6, 8, 12, 16, 24, 32, 0]);
 });
 
-test('pointsFor follows the score table', () => {
-  assert.deepEqual(LEVELS.map((_, i) => pointsFor(i)), [100, 80, 65, 50, 35, 20, 10, 5]);
+test('default points match the levels one to one', () => {
+  assert.deepEqual(POINTS, [100, 80, 65, 50, 35, 20, 10, 5]);
+  assert.equal(POINTS.length, LEVELS.length);
+});
+
+test('default round sizes', () => {
+  assert.deepEqual(DEFAULT_COUNTS, [10, 20, 30, 50]);
 });
 
 test('pickRound caps at the available items and does not mutate input', () => {
   const items = [1, 2, 3];
   assert.equal(pickRound(items, 10).length, 3);
   assert.equal(pickRound(items, 2).length, 2);
-  assert.equal(pickRound(items, 'all').length, 3);
-  assert.deepEqual([...pickRound(items, 'all')].sort(), [1, 2, 3]);
+  assert.deepEqual([...pickRound(items, 3)].sort(), [1, 2, 3]);
   assert.deepEqual(items, [1, 2, 3]);
 });
 
@@ -63,7 +67,6 @@ test('imageUrl encodes each path segment', () => {
 
 test('bestKey uses topic and count', () => {
   assert.equal(bestKey('동물', 10), 'pixel-quiz:best:동물:10');
-  assert.equal(bestKey('동물', 'all'), 'pixel-quiz:best:동물:all');
 });
 
 test('parseFileName accepts video and APNG files', () => {
