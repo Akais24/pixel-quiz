@@ -409,7 +409,7 @@ export function goHome(message = '') {
 }
 
 async function init() {
-  $('setup').querySelector('form').addEventListener('submit', (e) => {
+  $('setup').querySelector('form').addEventListener('submit', () => {
     startRound(setupTopic, Number($('setup-custom').value));
   });
   $('setup-cancel').addEventListener('click', () => $('setup').close());

@@ -17,6 +17,14 @@ function validLevels(levels) {
   return cells.length > 0 && cells.every((n, i) => n > 0 && (i === 0 || n > cells[i - 1]));
 }
 
+function levelsProblem(levels, points) {
+  if (levels === undefined || points === undefined) return 'levels와 points는 함께 적어야 합니다';
+  if (!validLevels(levels)) return 'levels는 오름차순 양의 정수여야 하고, 0(원본)은 마지막에만 올 수 있습니다';
+  if (!isIntArray(points, 0)) return 'points는 0 이상의 정수여야 합니다';
+  if (points.length !== levels.length) return 'levels와 points의 개수가 다릅니다';
+  return null;
+}
+
 function readConfig(dirPath, files, warn) {
   const config = { levels: LEVELS, points: POINTS, counts: DEFAULT_COUNTS, cover: null };
   if (!files.includes(CONFIG_FILE)) return config;
@@ -32,18 +40,19 @@ function readConfig(dirPath, files, warn) {
     return config;
   }
   if (raw.levels !== undefined || raw.points !== undefined) {
-    if (validLevels(raw.levels) && isIntArray(raw.points, 0) && raw.points.length === raw.levels.length) {
+    const problem = levelsProblem(raw.levels, raw.points);
+    if (problem) {
+      warn(`${problem}. levels와 points 모두 기본값을 씁니다`);
+    } else {
       config.levels = raw.levels;
       config.points = raw.points;
-    } else {
-      warn('levels와 points는 같은 길이로 함께 적어야 합니다. 기본값을 씁니다');
     }
   }
   if (raw.counts !== undefined) {
-    if (isIntArray(raw.counts, 1)) config.counts = raw.counts;
+    if (isIntArray(raw.counts, 1)) config.counts = [...new Set(raw.counts)].sort((a, b) => a - b);
     else warn('counts 값이 잘못되어 기본값을 씁니다');
   }
-  if (raw.cover !== undefined) {
+  if (raw.cover != null) {
     const cover = typeof raw.cover === 'string'
       && files.find((f) => f.normalize('NFC') === raw.cover.normalize('NFC'));
     if (cover && mediaKind(cover)) config.cover = cover;

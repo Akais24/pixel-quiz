@@ -100,3 +100,19 @@ test('invalid quiz.json fields fall back to defaults with warnings', () => {
   assert.equal(warnings.filter((w) => w.startsWith('E/')).length, 2);
   assert.equal(warnings.filter((w) => w.startsWith('F/')).length, 1);
 });
+
+test('quiz.json warnings name the actual problem; null cover means no cover; counts are sorted and unique', () => {
+  const { index, warnings } = buildIndex(makeTopics({
+    순서: { 'a.jpg': '', 'quiz.json': '{"levels":[8,4],"points":[1,2]}' },
+    짝: { 'b.jpg': '', 'quiz.json': '{"levels":[4,0]}' },
+    길이: { 'c.jpg': '', 'quiz.json': '{"levels":[4,0],"points":[1]}' },
+    표지없음: { 'd.jpg': '', 'quiz.json': '{"cover":null,"counts":[30,10,10]}' },
+  }));
+  const about = (name) => warnings.filter((w) => w.startsWith(`${name}/`));
+  assert.match(about('순서')[0], /오름차순/);
+  assert.match(about('짝')[0], /함께/);
+  assert.match(about('길이')[0], /개수/);
+  assert.deepEqual(about('표지없음'), []);
+  assert.equal(byName(index, '표지없음').cover, null);
+  assert.deepEqual(byName(index, '표지없음').counts, [10, 30]);
+});
