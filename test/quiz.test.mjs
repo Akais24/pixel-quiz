@@ -37,8 +37,12 @@ test('mosaicSize keeps aspect ratio with the long side equal to the level', () =
   assert.deepEqual(mosaicSize(64, 20, 10), { cols: 64, rows: 32 });
 });
 
+test('levels start at 4 cells and end at the original', () => {
+  assert.deepEqual(LEVELS, [4, 6, 8, 12, 16, 24, 32, 0]);
+});
+
 test('pointsFor follows the score table', () => {
-  assert.deepEqual(LEVELS.map((_, i) => pointsFor(i)), [100, 80, 60, 40, 25, 15, 10, 5]);
+  assert.deepEqual(LEVELS.map((_, i) => pointsFor(i)), [100, 80, 65, 50, 35, 20, 10, 5]);
 });
 
 test('pickRound caps at the available items and does not mutate input', () => {
