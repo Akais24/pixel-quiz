@@ -1,0 +1,66 @@
+:root {
+  --accent: #7c5cff;
+  --bg: #f6f5fb;
+  --panel: #ffffff;
+  --chip: #ebe8f5;
+  --text: #1d1b26;
+  --muted: #6b6880;
+  --wrong-bg: #ffe3e7;
+  --wrong-text: #c4314b;
+  --gold: #b7860b;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111016;
+    --panel: #1c1b23;
+    --chip: #2a2833;
+    --text: #ecebf3;
+    --muted: #9a97ab;
+    --wrong-bg: #3a1f24;
+    --wrong-text: #ff9aa8;
+    --gold: #ffd23f;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', Roboto, sans-serif;
+}
+
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: default; opacity: .4; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.bar { padding: 14px 20px; }
+.brand { background: none; border: 0; font-size: 20px; font-weight: 800; padding: 0; }
+
+main { max-width: 720px; margin: 0 auto; padding: 0 16px 40px; }
+
+h1 { font-size: 18px; font-weight: 600; color: var(--muted); margin: 4px 0 16px; }
+
+.message { background: var(--wrong-bg); color: var(--wrong-text); padding: 12px 14px; border-radius: 8px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+@media (max-width: 600px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+
+.topic {
+  display: flex; flex-direction: column; text-align: left;
+  background: var(--panel); border: 0; border-radius: 10px; overflow: hidden; padding: 0;
+}
+.topic canvas { width: 100%; aspect-ratio: 1; display: block; image-rendering: pixelated; background: var(--chip); }
+.topic .info { padding: 8px 10px 10px; display: grid; gap: 2px; }
+.topic .name { font-weight: 700; }
+.topic .meta { font-size: 13px; color: var(--muted); }
+.topic .best { font-size: 12px; color: var(--accent); }
+
+.count { display: flex; align-items: center; gap: 8px; margin-top: 18px; font-size: 14px; color: var(--muted); }
+.count button { border: 0; border-radius: 999px; padding: 5px 14px; background: var(--chip); }
+.count button[aria-checked="true"] { background: var(--accent); color: #fff; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

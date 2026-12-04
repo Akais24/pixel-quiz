@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Pixel Quiz</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Crect width='1' height='1' fill='%237c5cff'/%3E%3Crect x='1' width='1' height='1' fill='%23ffd23f'/%3E%3Crect y='1' width='1' height='1' fill='%2342b883'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%23e4572e'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <button id="home" class="brand" type="button">🧩 Pixel Quiz</button>
+  </header>
+
+  <main>
+    <section id="start">
+      <h1>주제를 고르세요</h1>
+      <p id="start-message" class="message" role="alert" hidden></p>
+      <div id="topics" class="grid"></div>
+      <div class="count" role="radiogroup" aria-label="문제 수">
+        <span>문제 수</span>
+        <button type="button" role="radio" data-count="5">5</button>
+        <button type="button" role="radio" data-count="10">10</button>
+        <button type="button" role="radio" data-count="all">전체</button>
+      </div>
+    </section>
+
+    <section id="play" hidden></section>
+
+    <section id="result" hidden></section>
+  </main>
+</body>
+</html>
