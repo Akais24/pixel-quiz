@@ -253,6 +253,37 @@ export function pixelate(media, cols, rows) {
   return out;
 }
 
+const isTouch = () => matchMedia('(pointer: coarse)').matches;
+const KEYBOARD_SETTLE_MS = 350;
+const KEYBOARD_RESIZE_QUIET_MS = 150;
+
+function focusGuess() {
+  if (!isTouch()) $('guess').focus();
+}
+
+function alignPlayAboveKeyboard() {
+  $('play').scrollIntoView({ block: 'start' });
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+  const hiddenBy = $('guess').getBoundingClientRect().bottom - (viewport.offsetTop + viewport.height);
+  if (hiddenBy > 0) window.scrollBy(0, hiddenBy + 8);
+}
+
+function keepPlayInView() {
+  if (!isTouch()) return;
+  const viewport = window.visualViewport;
+  const settle = () => {
+    viewport?.removeEventListener('resize', onResize);
+    alignPlayAboveKeyboard();
+  };
+  let timer = setTimeout(settle, KEYBOARD_SETTLE_MS);
+  const onResize = () => {
+    clearTimeout(timer);
+    timer = setTimeout(settle, KEYBOARD_RESIZE_QUIET_MS);
+  };
+  viewport?.addEventListener('resize', onResize);
+}
+
 function lastStep() {
   return round.topic.levels.length - 1;
 }
@@ -319,7 +350,7 @@ function beginQuestion() {
   media.start(() => {
     if (round?.media === media) drawBoard(round.revealed ? 0 : round.topic.levels[round.step]);
   });
-  $('guess').focus();
+  focusGuess();
 }
 
 function drawBoard(level) {
@@ -481,6 +512,7 @@ async function init() {
   });
   $('home').addEventListener('click', () => goHome());
   $('submit').addEventListener('click', submitGuess);
+  $('guess').addEventListener('focus', keepPlayInView);
   $('guess').addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
     e.preventDefault();
@@ -489,7 +521,7 @@ async function init() {
   $('sharpen').addEventListener('click', () => {
     if (round.step < lastStep()) round.step += 1;
     renderPlay();
-    $('guess').focus();
+    focusGuess();
   });
   $('giveup').addEventListener('click', pressGiveUp);
   $('next').addEventListener('click', nextQuestion);

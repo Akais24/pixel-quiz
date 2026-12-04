@@ -88,6 +88,8 @@ h1 { font-size: 18px; font-weight: 600; color: var(--muted); margin: 4px 0 16px;
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+@media (pointer: coarse) { #play { min-height: 100svh; } }
+
 .hud { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); margin-bottom: 10px; }
 .hud #play-topic { font-weight: 700; color: var(--text); }
 
