@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { buildIndex } from '../scripts/build-index.mjs';
 
 function makeTree() {
@@ -31,4 +32,10 @@ test('buildIndex turns topic folders into an index', () => {
   assert.equal(animals.images[1].answers[0], '기린'.normalize('NFC'));
   assert.equal(warnings.length, 1);
   assert.match(warnings[0], /#bad\.jpg/);
+});
+
+test('build-index can be imported without a script path (node -e)', () => {
+  const script = `import(${JSON.stringify(new URL('../scripts/build-index.mjs', import.meta.url).href)})`;
+  const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
 });

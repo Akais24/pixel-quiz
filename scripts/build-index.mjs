@@ -33,7 +33,7 @@ export function buildIndex(root) {
   return { index: { topics }, warnings };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const root = fileURLToPath(new URL('../datasets/', import.meta.url));
   if (!fs.existsSync(root)) {
     console.error(`datasets 폴더가 없습니다: ${root}`);
