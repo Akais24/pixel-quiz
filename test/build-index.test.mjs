@@ -116,3 +116,14 @@ test('quiz.json warnings name the actual problem; null cover means no cover; cou
   assert.equal(byName(index, '표지없음').cover, null);
   assert.deepEqual(byName(index, '표지없음').counts, [10, 30]);
 });
+
+test('quiz.json counts keep at most four presets', () => {
+  const { index, warnings } = buildIndex(makeTopics({
+    많음: { 'a.jpg': '', 'quiz.json': '{"counts":[50,5,10,15,20,25]}' },
+    딱맞음: { 'b.jpg': '', 'quiz.json': '{"counts":[5,10,15,20]}' },
+  }));
+  assert.deepEqual(byName(index, '많음').counts, [5, 10, 15, 20]);
+  assert.match(warnings.find((w) => w.startsWith('많음/')), /최대 4개/);
+  assert.deepEqual(byName(index, '딱맞음').counts, [5, 10, 15, 20]);
+  assert.equal(warnings.filter((w) => w.startsWith('딱맞음/')).length, 0);
+});

@@ -7,6 +7,7 @@ import {
 
 const byKo = (a, b) => a.localeCompare(b, 'ko');
 const CONFIG_FILE = 'quiz.json';
+const MAX_COUNTS = 4;
 
 const isIntArray = (v, min) => Array.isArray(v) && v.length > 0
   && v.every((n) => Number.isInteger(n) && n >= min);
@@ -49,8 +50,15 @@ function readConfig(dirPath, files, warn) {
     }
   }
   if (raw.counts !== undefined) {
-    if (isIntArray(raw.counts, 1)) config.counts = [...new Set(raw.counts)].sort((a, b) => a - b);
-    else warn('counts 값이 잘못되어 기본값을 씁니다');
+    if (isIntArray(raw.counts, 1)) {
+      const counts = [...new Set(raw.counts)].sort((a, b) => a - b);
+      if (counts.length > MAX_COUNTS) {
+        warn(`counts는 최대 ${MAX_COUNTS}개까지 쓸 수 있어 작은 ${MAX_COUNTS}개만 씁니다`);
+      }
+      config.counts = counts.slice(0, MAX_COUNTS);
+    } else {
+      warn('counts 값이 잘못되어 기본값을 씁니다');
+    }
   }
   if (raw.cover != null) {
     const cover = typeof raw.cover === 'string'
