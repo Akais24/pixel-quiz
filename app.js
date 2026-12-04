@@ -147,20 +147,29 @@ function showStartMessage(text) {
   $('start-message').hidden = !text;
 }
 
-function drawThumbnail(canvas, topic) {
-  const pick = topic.images[Math.floor(Math.random() * topic.images.length)];
-  loadMedia(imageUrl(topic.dir, pick.file))
+const THUMBNAIL_CELLS = 4;
+const thumbnailPicks = new Map();
+
+function thumbnailFile(topic) {
+  if (!thumbnailPicks.has(topic)) {
+    thumbnailPicks.set(topic, topic.images[Math.floor(Math.random() * topic.images.length)].file);
+  }
+  return thumbnailPicks.get(topic);
+}
+
+function topicThumbnail(topic, { keepAspect = false } = {}) {
+  if (topic.cover) return mediaThumbnail(imageUrl(topic.dir, topic.cover));
+  const canvas = el('canvas', { width: THUMBNAIL_CELLS, height: THUMBNAIL_CELLS });
+  loadMedia(imageUrl(topic.dir, thumbnailFile(topic)))
     .then((media) => {
-      canvas.getContext('2d').drawImage(pixelate(media, 4, 4), 0, 0);
+      const size = keepAspect
+        ? mosaicSize(THUMBNAIL_CELLS, media.width, media.height)
+        : { cols: THUMBNAIL_CELLS, rows: THUMBNAIL_CELLS };
+      Object.assign(canvas, { width: size.cols, height: size.rows });
+      canvas.getContext('2d').drawImage(pixelate(media, size.cols, size.rows), 0, 0);
       media.stop();
     })
     .catch(() => {});
-}
-
-function topicThumbnail(topic) {
-  if (topic.cover) return mediaThumbnail(imageUrl(topic.dir, topic.cover));
-  const canvas = el('canvas', { width: 4, height: 4 });
-  drawThumbnail(canvas, topic);
   return canvas;
 }
 
@@ -210,7 +219,7 @@ function openSetup(topic) {
   const total = topic.images.length;
   const { presets, initial, custom } = countChoices(topic.counts, total);
   Object.assign(setup, { topic, choice: initial, custom });
-  $('setup-thumb').replaceChildren(topicThumbnail(topic));
+  $('setup-thumb').replaceChildren(topicThumbnail(topic, { keepAspect: true }));
   $('setup-name').textContent = topic.name;
   $('setup-total').textContent = `이미지 ${total}장`;
   $('setup-range').textContent = `직접 입력 (1~${total})`;

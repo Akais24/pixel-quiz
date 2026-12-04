@@ -69,15 +69,15 @@
   </main>
 
   <dialog id="setup" aria-labelledby="setup-name">
-    <div class="setup-body">
-      <div class="setup-head">
-        <span id="setup-thumb" class="setup-thumb" aria-hidden="true"></span>
-        <div class="setup-heading">
-          <p id="setup-name" class="setup-name"></p>
-          <p id="setup-total" class="setup-sub"></p>
-        </div>
-        <button id="setup-close" class="setup-close" type="button" aria-label="닫기">✕</button>
+    <div class="setup-banner">
+      <span id="setup-thumb" class="setup-thumb" aria-hidden="true"></span>
+      <div class="setup-heading">
+        <p id="setup-name" class="setup-name"></p>
+        <p id="setup-total" class="setup-total"></p>
       </div>
+      <button id="setup-close" class="setup-close" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="setup-body">
       <p class="setup-sub">문제 수</p>
       <div id="setup-counts" class="seg" role="radiogroup" aria-label="문제 수"></div>
       <div id="setup-custom" hidden>
